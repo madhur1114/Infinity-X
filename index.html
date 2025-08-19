@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>WinGo High Prediction AI App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: Arial, sans-serif; background: #f9f9f9; margin: 0; }
+        header { background: #24292e; color: #fff; padding: 16px; }
+        nav { margin: 16px 0; display: flex; gap: 10px; justify-content: center; }
+        nav button { padding: 10px 22px; border: none; background: #007bff; color: #fff; border-radius: 4px; cursor: pointer; }
+        nav button.active, nav button:hover { background: #0056b3; }
+        .container { max-width: 900px; margin: auto; background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 0 16px #ddd; margin-top: 18px;}
+        table { width: 100%; border-collapse: collapse; margin-top: 12px;}
+        th, td { border: 1px solid #e0e0e0; padding: 8px; text-align: center;}
+        th { background: #f3f3f3;}
+        .green { color: #0a0; font-weight: bold;}
+        .red { color: #d00; font-weight: bold;}
+        .currency { font-size: 1.2em; margin-bottom: 10px;}
+        .countdown { font-size: 1.3em; margin-bottom: 8px; }
+        .button-row { margin: 10px 0; display: flex; gap: 10px;}
+        .btn { padding: 8px 16px; border-radius: 4px; border: none; background: #28a745; color: #fff; cursor: pointer;}
+        .btn:disabled { background: #aaa; cursor: not-allowed;}
+        .info { margin: 10px 0 22px; padding: 10px; background: #eef; border-radius: 6px; }
+        .pattern { font-family: monospace; color: #222; }
+        .ai-assistant { background: #f5f5f5; padding: 14px; border-radius: 6px; margin-top: 18px; }
+        .prediction-result { font-size: 1.5em; padding: 10px; margin: 12px 0; border-radius: 7px; }
+        .prediction-result.green { background: #e0fbe0;}
+        .prediction-result.red { background: #fde0e0;}
+        .store-table { max-height: 250px; overflow-y: auto; }
+        #storePredictionPage { display:none; }
+        .match-summary { margin: 10px 0; font-size: 1.2em;}
+        .infinity { color: #f39c12; font-weight: bold;}
+        .analysis-box { background: #fffbe7; border: 1px solid #ffe7b3; border-radius: 8px; padding: 16px; margin-bottom: 18px; }
+        .analysis-title { font-size: 1.15em; font-weight: bold; color: #a67c00; margin-bottom: 6px;}
+        .analysis-output { font-size: 1em; color: #333; margin-bottom: 7px;}
+        .level-box { background: #edf9ed; border: 1px solid #bce3bc; border-radius: 8px; padding: 15px; margin-bottom: 18px; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>WinGo High Prediction AI App</h1>
+    <div class="currency" id="currencyDisplay">Your Balance: <span class="infinity">&#8734;</span></div>
+</header>
+<nav>
+    <button onclick="showPage('home')" id="navHome" class="active">Home</button>
+    <button onclick="showPage('prediction')" id="navPrediction">Prediction</button>
+    <button onclick="showPage('store')" id="navStore">Store</button>
+    <button onclick="showPage('storePrediction')" id="navStorePrediction">Store Prediction</button>
+</nav>
+<div class="container" id="homePage">
+    <h2>Welcome!</h2>
+    <div class="info">
+        <strong>How to Play:</strong><br>
+        1. Get highly accurate AI prediction for the next period.<br>
+        2. Your coins/balance are <span class="infinity">&#8734;</span> (infinite), no charge for predictions!<br>
+        3. Results are auto-stored and refreshed.<br>
+        4. Unique patterns for analysis:<br>
+        <span class="pattern">
+            G-R-G-G-G-R-R<br>
+            G-R-G-R-R-G-G-G<br>
+            G-R-G-R-R-G-G-R-R-G-R<br>
+            G-R-G-R-R-G-G-G-R-R-R-R<br>
+            G-R-G-R-G-R-R<br>
+            R-R-R-R-R-R-G<br>
+            R-R-R-R-R-G<br>
+            R-R-R-R-R-G-G-R
+        </span>
+    </div>
+    <div class="ai-assistant" id="aiAssistant">
+        <strong>AI Assistant:</strong> <br>
+        This AI analyzes WinGo results using advanced pattern recognition, streak detection, alternation, weighted majority, and historical pattern matches for higher prediction accuracy. Use the Prediction page to get your next AI-based suggestion.
+    </div>
+    <div class="level-box">
+        <label for="balInput"><strong>Manage Level:</strong> Enter your game balance:</label>
+        <input type="number" id="balInput" placeholder="e.g. 500" min="1" style="width:100px;margin-left:7px;">
+        <button class="btn" onclick="generateLevels()">Generate Levels</button>
+        <ul id="levelList" style="margin:10px 0;"></ul>
+    </div>
+</div>
+<div class="container" id="predictionPage" style="display:none;">
+    <h2>Prediction</h2>
+    <div class="analysis-box">
+        <div class="analysis-title">Trend & Pattern Analysis</div>
+        <div>
+            <label>Manual numbers (comma separated): </label>
+            <input type="text" id="manualTrendInput" placeholder="e.g. 5,8,1,3,6" style="width:140px;">
+            <button class="btn" style="background:#f39c12" onclick="manualAnalyzeTrends()">Analyze</button>
+        </div>
+        <div style="margin:7px 0; color:#888;">Or, auto-capture from latest game results:</div>
+        <button class="btn" style="background:#007bff" onclick="autoAnalyzeTrends()">Auto Analyze Last Results</button>
+        <div id="analysisOutput" class="analysis-output"></div>
+        <div id="analysisPrediction" class="prediction-result"></div>
+    </div>
+    <div class="countdown" id="countdown"></div>
+    <div><b>Next Period Number:</b> <span id="nextPeriod"></span></div>
+    <div class="button-row">
+        <button class="btn" id="refreshBtn" onclick="refreshResults()">Refresh Results</button>
+        <button class="btn" id="predictBtn" onclick="getPrediction()">Get Prediction</button>
+        <button class="btn" id="storePredictBtn" onclick="storeAIPrediction()">Store Prediction AI</button>
+    </div>
+    <table id="resultsTable">
+        <thead>
+            <tr>
+                <th>Period</th>
+                <th>Number</th>
+                <th>Size</th>
+                <th>Prediction</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <div class="prediction-result" id="predictionResult"></div>
+</div>
+<div class="container" id="storePage" style="display:none;">
+    <h2>Stored Results</h2>
+    <div class="store-table">
+        <table id="storeTable">
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>Number</th>
+                    <th>Prediction</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+<div class="container" id="storePredictionPage" style="display:none;">
+    <h2>Stored AI Predictions</h2>
+    <div class="info">
+        Shows all AI predictions you have stored and compares their accuracy with the real results.<br>
+        "Match" shows how many AI predictions matched the real result in the last 3–4 predictions.
+    </div>
+    <div class="match-summary" id="matchSummary"></div>
+    <div class="store-table">
+        <table id="predictionStoreTable">
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>AI Prediction</th>
+                    <th>Real Result</th>
+                    <th>Match</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+<script>
+const API_URL = 'https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json';
+const STORAGE_KEY = 'wingo_results';
+const PREDICTION_STORE_KEY = 'wingo_ai_predictions';
+let lastResults = [];
+let storedResults = [];
+let aiPredictionStore = [];
+let lastIssue = null;
+let countdownInterval = null;
+let lastAIPrediction = null;
+
+// Utility: get stored results, unique period
+function loadStoredResults() {
+    try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        storedResults = data ? JSON.parse(data) : [];
+    } catch {
+        storedResults = [];
+    }
+}
+function saveStoredResults() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(storedResults));
+}
+function updateStoredResults(newResults) {
+    let updated = false;
+    for (const r of newResults) {
+        if (!storedResults.some(s => s.issue === r.issue)) {
+            storedResults.unshift(r);
+            updated = true;
+        }
+    }
+    if (updated) saveStoredResults();
+}
+
+// Utility: AI prediction store
+function loadAIPredictionStore() {
+    try {
+        const data = localStorage.getItem(PREDICTION_STORE_KEY);
+        aiPredictionStore = data ? JSON.parse(data) : [];
+    } catch {
+        aiPredictionStore = [];
+    }
+}
+function saveAIPredictionStore() {
+    localStorage.setItem(PREDICTION_STORE_KEY, JSON.stringify(aiPredictionStore));
+}
+
+// Page navigation
+function showPage(page) {
+    document.getElementById('homePage').style.display = page === 'home' ? '' : 'none';
+    document.getElementById('predictionPage').style.display = page === 'prediction' ? '' : 'none';
+    document.getElementById('storePage').style.display = page === 'store' ? '' : 'none';
+    document.getElementById('storePredictionPage').style.display = page === 'storePrediction' ? '' : 'none';
+    for (const nav of ['navHome', 'navPrediction', 'navStore', 'navStorePrediction']) {
+        document.getElementById(nav).classList.remove('active');
+    }
+    if (page === 'home') document.getElementById('navHome').classList.add('active');
+    if (page === 'prediction') document.getElementById('navPrediction').classList.add('active');
+    if (page === 'store') document.getElementById('navStore').classList.add('active');
+    if (page === 'storePrediction') document.getElementById('navStorePrediction').classList.add('active');
+}
+
+// Prediction logic
+function getColor(num) {
+    if ([1,3,5,7,9].includes(num)) return 'green';
+    if ([2,0,4,8,6].includes(num)) return 'red';
+    return 'unknown';
+}
+function getColorLabel(num) {
+    if ([1,3,5,7,9].includes(num)) return 'Green';
+    if ([2,0,4,8,6].includes(num)) return 'Red';
+    return 'Unknown';
+}
+
+// --- High Prediction AI Analysis ---
+function predictAI(results) {
+    // Use last 20 results for stronger analysis
+    const recent = results.slice(0, 20);
+
+    // 1. Pattern Memory: Check if last 4 results sequence matches a historical sequence, if so use what followed next
+    function patternMemory() {
+        if (recent.length < 20) return null;
+        const seq = recent.map(r => getColor(r.number));
+        const last4 = seq.slice(0, 4).join('-');
+        let greenAfter = 0, redAfter = 0, total=0;
+        for (let i = 4; i < seq.length-1; i++) {
+            const hist4 = seq.slice(i, i+4).join('-');
+            if (hist4 === last4) {
+                const next = seq[i+4];
+                if (next === 'green') greenAfter++;
+                if (next === 'red') redAfter++;
+                total++;
+            }
+        }
+        if (total >= 2) {
+            if (greenAfter > redAfter) return 'green';
+            if (redAfter > greenAfter) return 'red';
+        }
+        return null;
+    }
+    let greenScore = 0, redScore = 0;
+    for (let i=0; i<20; i++) {
+        const color = getColor(recent[i].number);
+        if (color === 'green') greenScore += (i<10 ? 2 : 1);
+        if (color === 'red') redScore += (i<10 ? 2 : 1);
+    }
+    let streakColor = null;
+    let streakLen = 1;
+    for (let i = 1; i < 8; i++) {
+        if (getColor(recent[i].number) === getColor(recent[i-1].number)) {
+            streakLen++;
+            if (streakLen >= 4) streakColor = getColor(recent[i].number);
+        } else streakLen = 1;
+    }
+    let altPattern = true;
+    for (let i=1; i<8; i++) {
+        if (getColor(recent[i].number) === getColor(recent[i-1].number)) altPattern = false;
+    }
+    if (streakColor) return streakColor;
+    if (altPattern && recent.length >= 4) {
+        return getColor(recent[0].number) === 'green' ? 'red' : 'green';
+    }
+    const memory = patternMemory();
+    if (memory) return memory;
+    if (greenScore > redScore) return 'green';
+    if (redScore > greenScore) return 'red';
+    return getColor(recent[0].number) === 'green' ? 'red' : 'green';
+}
+
+// --- ANALYSIS BOX LOGIC ---
+function analyzeTrendPattern(numbers) {
+    if (!numbers || numbers.length < 2)
+        return { trend: "Enter at least 2 numbers for analysis.", prediction: "" };
+    let increases = 0, decreases = 0, stable = 0, alternates = 0;
+    for (let i = 1; i < numbers.length; i++) {
+        if (numbers[i] > numbers[i-1]) increases++;
+        else if (numbers[i] < numbers[i-1]) decreases++;
+        else stable++;
+        if (i >= 2 && ((numbers[i]>numbers[i-1] && numbers[i-1]<numbers[i-2]) || (numbers[i]<numbers[i-1] && numbers[i-1]>numbers[i-2]))) alternates++;
+    }
+    let trendMsg = "";
+    if (increases > decreases && increases > stable)
+        trendMsg = "Trend detected: <b>Upward pattern</b> (numbers increasing).";
+    else if (decreases > increases && decreases > stable)
+        trendMsg = "Trend detected: <b>Downward pattern</b> (numbers decreasing).";
+    else if (alternates > Math.floor(numbers.length/3))
+        trendMsg = "Trend detected: <b>Alternating pattern</b>.";
+    else
+        trendMsg = "Trend detected: <b>Stable or mixed fluctuations</b>.";
+    let lastDiff = numbers[numbers.length-1] - numbers[numbers.length-2];
+    let nextVal = numbers[numbers.length-1] + lastDiff;
+    let predMsg = "Predicted next value: <span style='font-weight:600;color:#007bff'>" + nextVal.toFixed(2) + "</span>";
+    return { trend: trendMsg, prediction: predMsg };
+}
+function manualAnalyzeTrends() {
+    const input = document.getElementById('manualTrendInput').value.trim();
+    const numbers = input.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n));
+    const { trend, prediction } = analyzeTrendPattern(numbers);
+    document.getElementById('analysisOutput').innerHTML = trend;
+    document.getElementById('analysisPrediction').innerHTML = prediction;
+}
+function autoAnalyzeTrends() {
+    if (!lastResults || lastResults.length < 2) {
+        document.getElementById('analysisOutput').innerHTML = "Not enough game data for analysis.";
+        document.getElementById('analysisPrediction').innerHTML = "";
+        return;
+    }
+    const numbers = lastResults.slice(0, 10).map(r => r.number);
+    const { trend, prediction } = analyzeTrendPattern(numbers);
+    document.getElementById('analysisOutput').innerHTML = trend + "<br><span style='color:#888;font-size:0.9em;'>(Analyzed last 10 results)</span>";
+    document.getElementById('analysisPrediction').innerHTML = prediction;
+}
+function generateLevels() {
+    const bal = parseFloat(document.getElementById('balInput').value);
+    const ul = document.getElementById('levelList');
+    ul.innerHTML = '';
+    if (isNaN(bal) || bal <= 0) {
+        ul.innerHTML = '<li>Please enter a valid positive balance.</li>';
+        return;
+    }
+    let levels = [];
+    let base = Math.round(bal / 50);
+    if (base < 1) base = 1;
+    levels.push(base);
+    for (let i=1; i<6; i++) {
+        levels.push(levels[i-1]*3);
+    }
+    ul.innerHTML = levels.map((lvl, idx) => `<li>Level ${idx+1}: <b>${lvl}</b></li>`).join('');
+}
+async function fetchResults() {
+    try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        lastResults = data.data.list.slice(0, 1440).map(item => ({
+            issue: item.issueNumber.slice(-5),
+            number: Number(item.number),
+            size: (Number(item.number) >= 5) ? 'Big' : 'Small'
+        }));
+        lastIssue = data.data.list[0].issueNumber.slice(-5);
+        document.getElementById('nextPeriod').textContent = String(Number(lastIssue) + 1);
+        updateStoredResults(lastResults);
+        renderResultsTable();
+        renderStoreTable();
+        renderAIPredictionTable();
+        resetPredictionUI();
+        startCountdown();
+    } catch (err) {
+        alert("Failed to fetch API results. Please try again later.");
+        console.error('Fetch error:', err);
+    }
+}
+function renderResultsTable() {
+    const tbody = document.querySelector('#resultsTable tbody');
+    tbody.innerHTML = '';
+    for (const r of lastResults.slice(0, 20)) {
+        const color = getColor(r.number);
+        tbody.innerHTML += `<tr>
+            <td>${r.issue}</td>
+            <td>${r.number}</td>
+            <td>${r.size}</td>
+            <td class="${color}">${getColorLabel(r.number)}</td>
+        </tr>`;
+    }
+}
+function renderStoreTable() {
+    const tbody = document.querySelector('#storeTable tbody');
+    tbody.innerHTML = '';
+    for (const r of storedResults.slice(0, 80)) {
+        const color = getColor(r.number);
+        tbody.innerHTML += `<tr>
+            <td>${r.issue}</td>
+            <td>${r.number}</td>
+            <td class="${color}">${getColorLabel(r.number)}</td>
+        </tr>`;
+    }
+}
+function storeAIPrediction() {
+    if (!lastAIPrediction || !lastIssue) {
+        alert("No AI prediction made yet. Please get prediction first.");
+        return;
+    }
+    const storePeriod = String(Number(lastIssue)+1);
+    if (aiPredictionStore.some(p => p.period === storePeriod)) {
+        alert("AI prediction for this period already stored.");
+        return;
+    }
+    aiPredictionStore.unshift({
+        period: storePeriod,
+        aiPrediction: lastAIPrediction,
+        timestamp: Date.now()
+    });
+    saveAIPredictionStore();
+    renderAIPredictionTable();
+    alert("AI prediction stored!");
+}
+function renderAIPredictionTable() {
+    const tbody = document.querySelector('#predictionStoreTable tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    let matchCount = 0;
+    let recentCount = Math.min(4, aiPredictionStore.length);
+    for (let i = 0; i < aiPredictionStore.length; i++) {
+        const p = aiPredictionStore[i];
+        const realResult = storedResults.find(r => r.issue === p.period);
+        let matchStr = "";
+        if (realResult) {
+            const predicted = p.aiPrediction;
+            const actual = getColor(realResult.number);
+            matchStr = predicted === actual ? "<b style='color:green'>Match</b>" : "<b style='color:red'>No Match</b>";
+            if (predicted === actual && i < recentCount) matchCount++;
+        } else {
+            matchStr = "<i>Result not available</i>";
+        }
+        tbody.innerHTML += `<tr>
+            <td>${p.period}</td>
+            <td class="${p.aiPrediction}">${p.aiPrediction.charAt(0).toUpperCase()+p.aiPrediction.slice(1)}</td>
+            <td class="${realResult ? getColor(realResult.number) : ''}">${realResult ? getColorLabel(realResult.number) : ''}</td>
+            <td>${matchStr}</td>
+        </tr>`;
+    }
+    let summary = "";
+    if (recentCount > 0) {
+        summary = `<b>Recent Match (Last ${recentCount}): ${matchCount} / ${recentCount}</b>`;
+    }
+    document.getElementById('matchSummary').innerHTML = summary;
+}
+function resetPredictionUI() {
+    document.getElementById('predictionResult').textContent = '';
+    document.getElementById('predictionResult').className = 'prediction-result';
+    document.getElementById('predictBtn').disabled = false;
+    document.getElementById('storePredictBtn').disabled = false;
+}
+function getPrediction() {
+    // Fix: Ensure results loaded and not empty
+    if (!lastResults || lastResults.length < 20) {
+        document.getElementById('predictionResult').innerHTML = "Not enough data for prediction. Try clicking 'Refresh Results'.";
+        document.getElementById('predictionResult').className = 'prediction-result red';
+        return;
+    }
+    document.getElementById('predictBtn').disabled = true;
+    const prediction = predictAI(lastResults);
+    lastAIPrediction = prediction;
+    let msg = "";
+    if (prediction === 'green') msg = "AI Prediction: <span class='green'>GREEN</span> - Win highly likely!";
+    else if (prediction === 'red') msg = "AI Prediction: <span class='red'>RED</span> - Loss highly likely!";
+    else msg = "AI Prediction: Unable to determine.";
+    document.getElementById('predictionResult').innerHTML = msg;
+    document.getElementById('predictionResult').className = `prediction-result ${prediction}`;
+    document.getElementById('storePredictBtn').disabled = false;
+}
+function refreshResults() {
+    fetchResults();
+}
+function startCountdown() {
+    clearInterval(countdownInterval);
+    let seconds = 60;
+    const countdownEl = document.getElementById('countdown');
+    function update() {
+        const now = new Date();
+        countdownEl.textContent = `Countdown: ${seconds}s (UTC: ${now.toISOString().substr(11,8)})`;
+        seconds--;
+        if (seconds < 0) seconds = 60;
+    }
+    update();
+    countdownInterval = setInterval(update, 1000);
+}
+window.addEventListener("beforeunload", () => {
+    saveStoredResults();
+    saveAIPredictionStore();
+});
+window.onload = () => {
+    loadStoredResults();
+    loadAIPredictionStore();
+    fetchResults();
+    renderStoreTable();
+    renderAIPredictionTable();
+};
+</script>
+</body>
+</html>
